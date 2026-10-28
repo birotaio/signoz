@@ -29,6 +29,7 @@ import { getCustomTimeRanges } from 'utils/customTimeRangeUtils';
 import { lazyRetry } from 'utils/lazyWithRetries';
 import { TimeRangeValidationResult } from 'utils/timeUtils';
 
+import { toCalendarDate } from './aroundTimeUtils';
 import CalendarContainerFallback from './CalendarContainerFallback';
 import { CustomTimePickerInputStatus } from './CustomTimePicker';
 import TimezonePicker from './TimezonePicker';
@@ -93,15 +94,14 @@ const getDateRange = (
 	maxTime: number,
 	timezone: string,
 ): DateRange => {
-	const from = dayjs(minTime / TO_MILLISECONDS_FACTOR)
-		.tz(timezone)
-		.startOf('day')
-		.toDate();
-
-	const to = dayjs(maxTime / TO_MILLISECONDS_FACTOR)
-		.tz(timezone)
-		.endOf('day')
-		.toDate();
+	const from = toCalendarDate(
+		new Date(minTime / TO_MILLISECONDS_FACTOR),
+		timezone,
+	);
+	const to = toCalendarDate(
+		new Date(maxTime / TO_MILLISECONDS_FACTOR),
+		timezone,
+	);
 
 	return { from, to };
 };
@@ -324,7 +324,7 @@ function CustomTimePickerPopoverContent({
 					) : aroundTimeVisible ? (
 						<Suspense fallback={<CalendarContainerFallback month={undefined} />}>
 							<AroundTimeContainer
-								onApply={(range): void => {
+								onApply={(range: DateTimeRangeType): void => {
 									onCustomDateHandler(range);
 									setAroundTimeVisible(false);
 									setIsOpen(false);
