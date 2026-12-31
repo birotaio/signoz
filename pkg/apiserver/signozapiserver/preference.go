@@ -12,7 +12,7 @@ import (
 )
 
 func (provider *provider) addPreferenceRoutes(router *mux.Router) error {
-	if err := router.Handle("/api/v1/user/preferences", handler.New(provider.authzMiddleware.ViewAccess(provider.preferenceHandler.ListByUser), handler.OpenAPIDef{
+	if err := router.Handle("/api/v1/user/preferences", handler.New(provider.authzMiddleware.OpenAccess(provider.preferenceHandler.ListByUser), handler.OpenAPIDef{
 		ID:                  "ListUserPreferences",
 		Tags:                []string{"preferences"},
 		Summary:             "List user preferences",
@@ -29,7 +29,7 @@ func (provider *provider) addPreferenceRoutes(router *mux.Router) error {
 		return err
 	}
 
-	if err := router.Handle("/api/v1/user/preferences/{name}", handler.New(provider.authzMiddleware.ViewAccess(provider.preferenceHandler.GetByUser), handler.OpenAPIDef{
+	if err := router.Handle("/api/v1/user/preferences/{name}", handler.New(provider.authzMiddleware.OpenAccess(provider.preferenceHandler.GetByUser), handler.OpenAPIDef{
 		ID:                  "GetUserPreference",
 		Tags:                []string{"preferences"},
 		Summary:             "Get user preference",
@@ -46,7 +46,7 @@ func (provider *provider) addPreferenceRoutes(router *mux.Router) error {
 		return err
 	}
 
-	if err := router.Handle("/api/v1/user/preferences/{name}", handler.New(provider.authzMiddleware.ViewAccess(provider.preferenceHandler.UpdateByUser), handler.OpenAPIDef{
+	if err := router.Handle("/api/v1/user/preferences/{name}", handler.New(provider.authzMiddleware.OpenAccess(provider.preferenceHandler.UpdateByUser), handler.OpenAPIDef{
 		ID:                  "UpdateUserPreference",
 		Tags:                []string{"preferences"},
 		Summary:             "Update user preference",

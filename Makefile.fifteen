@@ -1,0 +1,15 @@
+# make -f Makefile.fifteen push VERSION=v0.158.0-fifteen.1
+
+IMAGE   ?= europe-docker.pkg.dev/birota-cloud/eu.gcr.io/signoz
+VERSION ?= $(shell git describe --tags --always --dirty)
+PNPM    ?= pnpm@10
+
+.PHONY: build push
+
+# CGO is off because the binary runs on alpine (musl).
+build:
+	CGO_ENABLED=0 npx -y -p $(PNPM) -c '$(MAKE) -f Makefile docker-build-community-amd64 OS=linux VERSION=$(VERSION) DOCKER_REGISTRY_COMMUNITY=$(IMAGE)'
+	docker tag $(IMAGE):$(VERSION)-amd64 $(IMAGE):$(VERSION)
+
+push: build
+	docker push $(IMAGE):$(VERSION)

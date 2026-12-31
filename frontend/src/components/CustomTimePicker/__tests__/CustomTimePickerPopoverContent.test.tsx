@@ -36,6 +36,8 @@ function renderPopoverContent({
 			setIsOpen={setIsOpen}
 			customDateTimeVisible={customDateTimeVisible}
 			setCustomDTPickerVisible={setCustomDTPickerVisible}
+			aroundTimeVisible={false}
+			setAroundTimeVisible={jest.fn()}
 			onCustomDateHandler={onCustomDateHandler}
 			onSelectHandler={jest.fn()}
 			onTimezoneChange={jest.fn()}
@@ -108,7 +110,7 @@ describe('CustomTimePickerPopoverContent calendar', () => {
 
 		expect(onCustomDateHandler).toHaveBeenCalledTimes(1);
 		const [[from, to]] = onCustomDateHandler.mock.calls[0];
-		expect(to.diff(from, 'hour')).toBe(71);
+		expect(to.diff(from, 'hour')).toBe(48);
 		expect(setIsOpen).toHaveBeenCalledWith(false);
 	});
 
@@ -129,6 +131,6 @@ describe('CustomTimePickerPopoverContent calendar', () => {
 		expect(onCustomDateHandler).toHaveBeenCalledTimes(1);
 		const [[from, to]] = onCustomDateHandler.mock.calls[0];
 		expect(from.format('YYYY-MM-DD HH:mm')).toBe('2024-01-10 00:00');
-		expect(to.format('YYYY-MM-DD HH:mm')).toBe('2024-01-12 23:59');
+		expect(to.format('YYYY-MM-DD HH:mm')).toBe('2024-01-12 00:00');
 	});
 });

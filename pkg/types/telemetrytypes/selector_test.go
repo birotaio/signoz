@@ -22,6 +22,7 @@ func TestNewTelemetryGrantSelector(t *testing.T) {
 		"builder_query/resource.service.name/frontend":            "builder_query/resource.service.name/frontend",
 		"builder_query/resource.service.name/*":                   "builder_query/resource.service.name/*",
 		"builder_query/resource.deployment.environment.name/prod": "builder_query/resource.deployment.environment.name/prod",
+		"builder_query/resource.team/backend":                     "builder_query/resource.team/backend",
 	}
 	for input, expected := range valid {
 		canonical, err := NewTelemetryGrantSelector(input)
@@ -59,6 +60,7 @@ func TestNewTelemetryGrantKey(t *testing.T) {
 		"resource.signoz.workspace.key.id":     "signoz.workspace.key.id",
 		"resource.service.name":                "resource.service.name",
 		"resource.deployment.environment.name": "resource.deployment.environment.name",
+		"resource.team":                        "resource.team",
 	}
 	for keyText, expected := range valid {
 		key, ok := NewTelemetryGrantKey(keyText)
@@ -66,7 +68,7 @@ func TestNewTelemetryGrantKey(t *testing.T) {
 		assert.Equal(t, expected, key, keyText)
 	}
 
-	for _, keyText := range []string{"service.name", "deployment.environment.name", "resource.deployment.environment", "host.name", "attribute.signoz.workspace.key.id", "attribute.service.name", "body.signoz.workspace.key.id"} {
+	for _, keyText := range []string{"team", "attribute.team", "service.name", "deployment.environment.name", "resource.deployment.environment", "host.name", "attribute.signoz.workspace.key.id", "attribute.service.name", "body.signoz.workspace.key.id"} {
 		_, ok := NewTelemetryGrantKey(keyText)
 		assert.False(t, ok, keyText)
 	}
