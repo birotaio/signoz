@@ -7,7 +7,7 @@ import pytest
 from fixtures import types
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD, change_user_role, create_active_user
 from fixtures.logs import Logs
-from fixtures.querier import build_raw_query, make_query_request
+from fixtures.querier import build_raw_query, get_column_data_from_response, make_query_request
 from fixtures.role import transaction_group
 
 user_password = "password123Z$"
@@ -15,6 +15,8 @@ service_role = "telemetry-scope-service"
 service_email = "scope-service@telemetry.test"
 env_role = "telemetry-scope-env"
 env_email = "scope-env@telemetry.test"
+team_role = "telemetry-scope-team"
+team_email = "scope-team@telemetry.test"
 two_services_role = "telemetry-scope-two-services"
 two_services_email = "scope-two-services@telemetry.test"
 two_keys_role = "telemetry-scope-two-keys"
@@ -38,6 +40,7 @@ def test_setup(
     for role, email, selectors in [
         (service_role, service_email, ["builder_query/resource.service.name/checkout"]),
         (env_role, env_email, ["builder_query/resource.deployment.environment.name/prod"]),
+        (team_role, team_email, ["builder_query/resource.team/backend"]),
         (two_services_role, two_services_email, ["builder_query/resource.service.name/checkout", "builder_query/resource.service.name/frontend"]),
         (two_keys_role, two_keys_email, ["builder_query/signoz.workspace.key.id/k1", "builder_query/signoz.workspace.key.id/k2"]),
         (mixed_role, mixed_email, ["builder_query/resource.service.name/checkout", "builder_query/signoz.workspace.key.id/k2"]),
@@ -53,8 +56,8 @@ def seed_logs_fixture(insert_logs: Callable[[list[Logs]], None]) -> datetime:
     now = datetime.now(tz=UTC)
     insert_logs(
         [
-            Logs(timestamp=now - timedelta(seconds=1), resources={"service.name": "checkout", "signoz.workspace.key.id": "k1", "deployment.environment.name": "prod"}, body="checkout-k1"),
-            Logs(timestamp=now - timedelta(seconds=2), resources={"service.name": "frontend", "signoz.workspace.key.id": "k2", "deployment.environment.name": "prod"}, body="frontend-k2"),
+            Logs(timestamp=now - timedelta(seconds=1), resources={"service.name": "checkout", "signoz.workspace.key.id": "k1", "deployment.environment.name": "prod", "team": "backend"}, body="checkout-k1"),
+            Logs(timestamp=now - timedelta(seconds=2), resources={"service.name": "frontend", "signoz.workspace.key.id": "k2", "deployment.environment.name": "prod", "team": "data"}, body="frontend-k2"),
         ]
     )
     return now
@@ -69,6 +72,7 @@ def seed_logs_fixture(insert_logs: Callable[[list[Logs]], None]) -> datetime:
         # any granted atom selects the query; the other atoms only narrow it
         (service_email, "resource.service.name = 'checkout' AND resource.deployment.environment.name = 'prod'"),
         (env_email, "resource.service.name = 'checkout' AND resource.deployment.environment.name = 'prod'"),
+        (team_email, "resource.team = 'backend'"),
         (service_email, "resource.service.name IN ('checkout') AND signoz.workspace.key.id IN ('k1', 'k2')"),
         # a single list is a union: every value, or another granted atom, covers it
         (two_services_email, "resource.service.name IN ('checkout', 'frontend') AND signoz.workspace.key.id IN ('k1')"),
@@ -103,6 +107,9 @@ def test_allowed(
         (service_email, "NOT (NOT resource.service.name = 'checkout' AND NOT resource.service.name = 'frontend')", "builder_query/*"),
         (service_email, "resource.deployment.environment.name = 'prod'", "builder_query/resource.deployment.environment.name = 'prod'"),
         (service_email, "resource.service.name = 'frontend'", "builder_query/resource.service.name = 'frontend'"),
+        (team_email, "resource.team = 'data'", "builder_query/resource.team = 'data'"),
+        (team_email, "resource.team = 'backend' OR resource.team = 'data'", "builder_query/*"),
+        (team_email, "severity_text = 'ERROR'", "builder_query/*"),
         (env_email, "resource.service.name = 'checkout'", "builder_query/resource.service.name = 'checkout'"),
         (
             service_email,
@@ -133,3 +140,20 @@ def test_denied(
     )
     assert response.status_code == HTTPStatus.FORBIDDEN, response.text
     assert denied_resource in response.text
+
+
+def test_team_scope_returns_only_team_rows(
+    signoz: types.SigNoz,
+    get_token: Callable[[str, str], str],
+    seed_logs: datetime,
+) -> None:
+    response = make_query_request(
+        signoz,
+        get_token(team_email, user_password),
+        int((seed_logs - timedelta(minutes=10)).timestamp() * 1000),
+        int(seed_logs.timestamp() * 1000),
+        [build_raw_query("A", "logs", limit=50, filter_expression="resource.team = 'backend'")],
+        request_type="raw",
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert set(get_column_data_from_response(response.json(), "body")) == {"checkout-k1"}
