@@ -23,6 +23,7 @@ var telemetryGrantKeys = map[string]string{
 	"signoz.workspace.key.id":     "signoz.workspace.key.id",
 	"service.name":                "resource.service.name",
 	"deployment.environment.name": "resource.deployment.environment.name",
+	"team":                        "resource.team",
 }
 
 func NewTelemetryGrantKey(keyText string) (string, bool) {

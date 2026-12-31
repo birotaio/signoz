@@ -35,6 +35,7 @@ export const SUPPORTED_GRANT_KEYS: readonly string[] = [
 	'signoz.workspace.key.id',
 	'resource.service.name',
 	'resource.deployment.environment.name',
+	'resource.team',
 ];
 
 export const DEFAULT_GRANT_KEY = 'signoz.workspace.key.id';
