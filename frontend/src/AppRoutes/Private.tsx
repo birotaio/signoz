@@ -233,7 +233,11 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 					route.find((e) => e === user.role) === undefined &&
 					hasInitialAuthZSupport === false
 				) {
-					return <Redirect to={ROUTES.UN_AUTHORIZED} />;
+					return (
+						<Redirect
+							to={key === 'HOME' ? ROUTES.ALL_DASHBOARD : ROUTES.UN_AUTHORIZED}
+						/>
+					);
 				}
 			} else {
 				// Save current path and redirect to login

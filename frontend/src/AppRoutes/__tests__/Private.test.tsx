@@ -1713,7 +1713,7 @@ describe('PrivateRoute', () => {
 				},
 			});
 
-			await assertRedirectsTo(ROUTES.UN_AUTHORIZED);
+			await assertRedirectsTo(ROUTES.ALL_DASHBOARD);
 		});
 	});
 
